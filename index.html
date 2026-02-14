@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>My Dear Cutieee</title>
+    <!-- Confetti library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+      :root {
+        --bg: #ffeef6;
+        --bg-grad: #ffd6e7;
+        --card: #ffffff;
+        --text: #4a152c;
+        --muted: #8a5e71;
+        --accent: #ff3b7a;
+        --accent-2: #ff7aa2;
+        --success: #2ecc71;
+        --danger: #ff4757;
+        --glass: rgba(255, 255, 255, 0.6);
+        --radius: 14px;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial;
+      }
+
+      /* FULL-SCREEN CONFETTI CANVAS */
+      #confettiCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 9999;
+      }
+
+      /* Mobile-first layout */
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(circle at top, var(--bg), var(--bg-grad));
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: 760px;
+        background: var(--glass);
+        backdrop-filter: blur(10px);
+        border-radius: calc(var(--radius) + 6px);
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+      }
+
+      main {
+        padding: 18px;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+      }
+
+      .question {
+        font-size: 16px;
+        margin: 0 0 12px 0;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+
+      .options {
+        display: grid;
+        gap: 10px;
+      }
+
+      .opt {
+        background: #fdf2f7;
+        color: var(--text);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 15px;
+        text-align: left;
+        border: 1px solid #fee1ef;
+        cursor: pointer;
+        transition:
+          transform 0.12s ease,
+          border-color 0.12s ease,
+          background 0.12s ease;
+        user-select: none;
+        width: 100%;
+      }
+      .opt:hover {
+        background: #fce7f3;
+        border-color: #fbcfe8;
+      }
+      .opt:active {
+        transform: translateY(1px);
+      }
+      .opt[aria-pressed="true"] {
+        outline: none;
+        box-shadow: 0 6px 18px rgba(255, 59, 122, 0.1);
+      }
+      .opt.correct {
+        background: #d1fae5;
+        border-color: #34d399;
+        color: #065f46;
+      }
+      .opt.incorrect {
+        background: #fee2e2;
+        border-color: #f87171;
+        color: #991b1b;
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 10px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        background: #fff9fc;
+        padding: 8px;
+        border-radius: 8px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        margin-top: 14px;
+        align-items: center;
+      }
+      .btn {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        color: #ffffff;
+        border: none;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(255, 59, 122, 0.2);
+      }
+      .btn.ghost {
+        background: transparent;
+        border: 1px solid #fee1ef;
+        color: var(--muted);
+        font-weight: 600;
+        box-shadow: none;
+      }
+
+      .progress {
+        margin-top: 12px;
+        height: 8px;
+        background: #fdf2f7;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .progress > i {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        width: 0%;
+        transition: width 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+
+      .result {
+        text-align: center;
+        padding: 18px;
+      }
+      .score-big {
+        font-size: 36px;
+        margin: 6px 0;
+        color: var(--accent);
+        font-weight: 800;
+      }
+      .small-muted {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+
+      /* Subtle shake for wrong answer feedback (non-irritating) */
+      @keyframes soft-shake {
+        0% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-6px);
+        }
+        50% {
+          transform: translateX(6px);
+        }
+        75% {
+          transform: translateX(-4px);
+        }
+        100% {
+          transform: translateX(0);
+        }
+      }
+      .shake {
+        animation: soft-shake 0.36s ease;
+      }
+
+      .q-img {
+        width: 100%;
+        height: auto;
+        max-height: 300px;
+        object-fit: contain;
+        background: #fdf2f7;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        display: block;
+      }
+
+      .start-screen {
+        text-align: center;
+      }
+
+      .start-screen img {
+        width: 100%;
+        max-width: 300px;
+        height: auto;
+        max-height: 40svh;
+        object-fit: contain;
+        border-radius: 18px;
+        margin-bottom: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+
+      .start-screen h1 {
+        font-size: clamp(22px, 5vw, 32px);
+        margin-bottom: 24px;
+      }
+
+      /* Responsive tweaks for larger screens */
+      @media (min-width: 720px) {
+        main {
+          padding: 26px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confettiCanvas"></canvas>
+
+    <div class="wrap">
+      <main>
+        <!-- START SCREEN -->
+        <div class="card start-screen" id="startScreen">
+          <img src="Neha-7.jpeg" alt="Cutieee" />
+          <h1>Happy Valentine's, my cutieee 🤍</h1>
+          <button class="btn" id="startBtn" style="font-size: 18px; padding: 16px 32px;">Let's play a game</button>
+        </div>
+
+        <!-- QUIZ CARD -->
+        <div class="card" id="quizCard" style="display: none">
+          <img id="qImage" class="q-img" src="" alt="Question Image" />
+          <p class="question" id="qText">Loading question...</p>
+
+          <div class="options" id="opts" role="list"></div>
+
+          <div
+            class="hint"
+            id="hint"
+            aria-live="polite"
+            style="display: none"
+          ></div>
+
+          <div class="controls">
+            <button
+              class="btn"
+              id="nextBtn"
+              type="button"
+              style="display: none; width: 100%;"
+            >
+              Next
+            </button>
+          </div>
+
+          <div class="progress" aria-hidden="true" title="progress">
+            <i id="progressBar"></i>
+          </div>
+        </div>
+
+        <!-- RESULT CARD -->
+        <div
+          class="card"
+          id="resultCard"
+          style="margin-top: 14px; display: none"
+        >
+          <div class="result" id="resultArea">
+            <img id="resultImage" class="q-img" style="display: none; height: auto; max-height: 250px; margin-bottom: 20px;" src="Neha-14.jpeg" alt="Together" />
+            <div class="small-muted" id="resultText">
+              Final message placeholder.
+            </div>
+            <div
+              style="
+                margin-top: 12px;
+                display: flex;
+                gap: 8px;
+                justify-content: center;
+              "
+            >
+              <button class="btn" id="retryBtn">Try again</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      /*
+  JSON of questions - edit this block to change questions.
+  Each question object:
+    q: string - question text
+    options: array of 4 strings - one correct, three incorrect (order will be shuffled)
+    correctIndex: 0-based index into options pointing to the correct answer
+    hint: optional hint string shown after one wrong attempt
+*/
+      const QUESTIONS = [
+        {
+          q: "Do you remember when you sent me this picture?",
+          image: "Neha-1.jpeg",
+          options: [
+            "When we just started talking",
+            "You wanted me to start thinking of you day and night, which ofc I started hahah",
+          ],
+          correctIndex: 1,
+          hint: "First questions and things are spicy hehe",
+        },
+        {
+          q: "What was so special about this night?",
+          image: "Neha-2.jpeg",
+          options: [
+            "This was the first time you came to BLR to meet me 🥺",
+            "We went Foo for dinner for the first time",
+          ],
+          correctIndex: 0,
+          hint: "Foo ka closing time aa gya tha 😭",
+        },
+        {
+          q: "You know how much I love you?",
+          image: "Neha-17.jpeg",
+          options: [
+            "Too muchh",
+            "Too veryyy muchh",
+            "Too veryyy veryyy muchh",
+            "More than anythinggggg my cutieeeee",
+          ],
+          correctIndex: 3,
+          hint: "Sabse zyada pyaari hai tu",
+        },
+        {
+          q: "This was my bestest Birthday, do you know why?",
+          image: "Neha-4.jpeg",
+          options: [
+            "I turned 24",
+            "You were there, nothing else was more important",
+          ],
+          correctIndex: 1,
+          hint: "Tera hona mujhe poora karta hai babe",
+        },
+        {
+          q: "There was something special about this day, what was it?",
+          image: "Neha-5.jpeg",
+          options: [
+            "The ice cream was extra nice",
+            "You loved the ice cream more",
+            "We finally went to Foo",
+            "You kissed me when leaving from Foo 🥰",
+          ],
+          correctIndex: 3,
+          hint: "BLR me PDA chalta hai kabhi kabhi hahah",
+        },
+        {
+          q: "This was one of those quick airport meets, one thing you didn't knew from my pov?",
+          image: "Neha-8.jpeg",
+          options: [
+            "You were looking so hot I wanted to kiss you right there 🥺",
+            "Starbucks ki coffee itni mehengi kyu hai",
+          ],
+          correctIndex: 0,
+          hint: "I was naughtyy",
+        },
+        {
+          q: "What was the convo happening here?",
+          image: "Neha-10.jpeg",
+          options: [
+            "Mujhe dheere dheere peena hai, arey pee naa Neha, aise thodi chadegi",
+            "Daaru is not good for health, it is babe",
+          ],
+          correctIndex: 0,
+          hint: "Drink was good na",
+        },
+        {
+          q: "Something very cute you said while being drunk this day?",
+          image: "Neha-13.jpeg",
+          options: [
+            "I really want Manas around me",
+            "Where is Gitika",
+          ],
+          correctIndex: 0,
+          hint: "Melttt",
+        },
+        {
+          q: "What was so special about this day?",
+          image: "Neha-16.jpeg",
+          options: [
+            "The sunset was too good",
+            "The day we watched sun set together",
+          ],
+          correctIndex: 1,
+          hint: "A girl who loves sunset",
+        },
+        {
+          q: "Remeber this night, one thing special?",
+          image: "Neha-12.jpeg",
+          options: [
+            "The day we danced together",
+            "We had way too much fun, just PDA was too much 🥺",
+          ],
+          correctIndex: 1,
+          hint: "A cozy bed to have fun after fun",
+        },
+        {
+          q: "What was this month, I loved this time little extra when you came",
+          image: "Neha-15.jpeg",
+          options: [
+            "April 2024",
+            "May 2024",
+            "March 2024"
+          ],
+          correctIndex: 0,
+          hint: "Remember na babe",
+        },
+        {
+          q: "Were you expecting me Bubuuu",
+          image: "Neha-11.jpeg",
+          options: [
+            "Tu bimaar tha, didn't expect at all",
+            "I knew you would come",
+          ],
+          correctIndex: 0,
+          hint: "Heheheh",
+        },
+      ];
+
+      // Easy to modify variables
+      const MAX_RETRIES = 2; // how many wrong attempts before offering the answer
+
+      // --- internal state
+      let pool = [];
+      let current = null;
+      let index = 0;
+      let attempts = 0;
+
+      // DOM refs
+      const startScreen = document.getElementById("startScreen");
+      const startBtn = document.getElementById("startBtn");
+      const qImage = document.getElementById("qImage");
+      const qText = document.getElementById("qText");
+      const opts = document.getElementById("opts");
+      const hintEl = document.getElementById("hint");
+      const nextBtn = document.getElementById("nextBtn");
+      const progressBar = document.getElementById("progressBar");
+      const quizCard = document.getElementById("quizCard");
+      const resultCard = document.getElementById("resultCard");
+      const resultArea = document.getElementById("resultArea");
+      const resultImage = document.getElementById("resultImage");
+      const scoreEl = document.getElementById("score");
+      const resultText = document.getElementById("resultText");
+      const retryBtn = document.getElementById("retryBtn");
+
+      /* ---------- CONFETTI ---------- */
+      const confettiCanvas = document.getElementById("confettiCanvas");
+
+      function resizeConfettiCanvas() {
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+        confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+        confettiCanvas.style.width = "100vw";
+        confettiCanvas.style.height = "100vh";
+      }
+
+      resizeConfettiCanvas();
+      window.addEventListener("resize", resizeConfettiCanvas);
+
+      const confettiInstance = confetti.create(confettiCanvas, {
+        resize: false,
+        useWorker: true,
+      });
+
+      function fullScreenConfetti() {
+        const end = Date.now() + 1600;
+
+        (function frame() {
+          confettiInstance({
+            particleCount: 12,
+            spread: 90,
+            startVelocity: 45,
+            ticks: 180,
+            origin: { x: Math.random(), y: Math.random() * 0.3 },
+          });
+          if (Date.now() < end) requestAnimationFrame(frame);
+        })();
+
+        setTimeout(() => {
+          confettiInstance({
+            particleCount: 300,
+            spread: 140,
+            startVelocity: 60,
+            ticks: 220,
+            origin: { x: 0.5, y: 0.55 },
+          });
+        }, 300);
+      }
+
+      function init() {
+        // simple clone so editing QUESTIONS outside won't affect runtime
+        pool = QUESTIONS.map((q) => ({ ...q, options: [...q.options] }));
+        // Keep question order consistent with the index (1, 2, 3...)
+        // shuffle(pool); 
+        index = 0;
+        attempts = 0;
+        
+        startScreen.style.display = "block";
+        quizCard.style.display = "none";
+        resultCard.style.display = "none";
+      }
+
+      startBtn.addEventListener("click", () => {
+        startScreen.style.display = "none";
+        quizCard.style.display = "block";
+        renderQuestion();
+        updateProgress();
+      });
+
+      function renderQuestion() {
+        attempts = 0;
+        current = pool[index];
+        const optOrder = current.options.map((o, i) => ({
+          text: o,
+          origIndex: i,
+        }));
+        shuffle(optOrder);
+        // map to track which shuffled option is correct
+        const correctText = current.options[current.correctIndex];
+
+        qImage.src = current.image || "Nidhi-1.jpeg";
+        qText.textContent = `${index + 1}. ${current.q}`;
+        opts.innerHTML = "";
+        hintEl.style.display = "none";
+        nextBtn.style.display = "none";
+
+        optOrder.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.className = "opt";
+          btn.type = "button";
+          btn.setAttribute("role", "listitem");
+          btn.setAttribute("aria-pressed", "false");
+          btn.textContent = item.text;
+          btn.addEventListener("click", () =>
+            handleChoice(btn, item.text === correctText),
+          );
+          opts.appendChild(btn);
+        });
+      }
+
+      function handleChoice(button, isCorrect) {
+        // prevent double clicks
+        if (button.disabled) return;
+        const optionButtons = Array.from(opts.children);
+        if (isCorrect) {
+          button.classList.add("correct");
+          button.setAttribute("aria-pressed", "true");
+          // disable other options
+          optionButtons.forEach((b) => (b.disabled = true));
+          nextBtn.style.display = "inline-block";
+          hintEl.style.display = "none";
+          // small positive animation
+          setTimeout(() => updateProgress(), 200);
+        } else {
+          attempts++;
+          button.classList.add("incorrect");
+          // non-irritating feedback: soft shake on the whole card
+          quizCard.classList.remove("shake");
+          void quizCard.offsetWidth;
+          quizCard.classList.add("shake");
+          // disable this button so user cannot repeat exact same wrong click
+          button.disabled = true;
+          // show hint after one wrong attempt
+          if (current.hint && attempts >= 1) {
+            hintEl.style.display = "flex";
+            hintEl.textContent = "Hint: " + current.hint;
+          }
+        }
+      }
+
+      function revealAnswer() {
+        // reveal correct option visually
+        const optionButtons = Array.from(opts.children);
+        const correctText = current.options[current.correctIndex];
+        optionButtons.forEach((b) => {
+          if (b.textContent === correctText) {
+            b.classList.add("correct");
+            b.setAttribute("aria-pressed", "true");
+          }
+          b.disabled = true;
+        });
+        nextBtn.style.display = "inline-block";
+        // remove show answer button if present
+        const show = document.getElementById("showAns");
+        if (show) show.remove();
+      }
+
+      function next() {
+        // cleanup possible show answer
+        const show = document.getElementById("showAns");
+        if (show) show.remove();
+
+        index++;
+        if (index >= pool.length) {
+          finish();
+        } else {
+          renderQuestion();
+          updateProgress();
+        }
+      }
+
+      function finish() {
+        quizCard.style.display = "none";
+        resultCard.style.display = "block";
+        
+        // Show result image
+        resultImage.style.display = "block";
+        resultImage.src = "Neha-14.jpeg";
+
+        resultText.textContent = "I love you too very much my cutiee, Happy Valentine's, we will meet soon";
+        fullScreenConfetti();
+      }
+
+      function updateProgress() {
+        const p = Math.round((index / pool.length) * 100);
+        progressBar.style.width = p + "%";
+      }
+
+      // Utility: Fisher-Yates shuffle
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      // Button wiring
+      nextBtn.addEventListener("click", next);
+      retryBtn.addEventListener("click", init);
+
+      // keyboard support
+      document.addEventListener("keydown", (e) => {
+        if (resultCard.style.display === "block") return;
+        if (e.key === "Enter") {
+          // if Next is visible, trigger it
+          if (nextBtn.style.display !== "none") nextBtn.click();
+        }
+      });
+
+      // init on load
+      init();
+    </script>
+  </body>
+</html>
